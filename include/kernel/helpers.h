@@ -24,3 +24,11 @@ static inline void write_msr(uint32_t msr, uint64_t value)
         : "c"(msr), "a"(lo), "d"(hi)
         : "memory");
 }
+
+size_t strlen(const char *str)
+{
+    size_t len = 0;
+    while (str[len])
+        len++;
+    return len;
+}

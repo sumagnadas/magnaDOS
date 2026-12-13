@@ -1,18 +1,11 @@
 #include "kernel/video/tty.h"
+#include "kernel/helpers.h"
 
 static size_t terminal_row;
 static size_t terminal_column;
 static uint8_t terminal_color;
 static uint16_t *terminal_buffer = (uint16_t *)VGA_MEMORY;
 static uint16_t terminal_mem_buf[25 * 80];
-
-size_t strlen(const char *str)
-{
-    size_t len = 0;
-    while (str[len])
-        len++;
-    return len;
-}
 
 /* Fundamental functions for writing to terminal */
 // Initialize terminal

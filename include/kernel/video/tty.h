@@ -1,5 +1,5 @@
-#include <stdint.h>
-#include <stddef.h>
+#include "stddef.h"
+#include "stdint.h"
 
 /* VGA configuration */
 #define VGA_WIDTH 80
@@ -27,7 +27,6 @@ enum vga_color
     VGA_COLOR_WHITE = 15,
 };
 
-size_t strlen(const char *str);
 void terminal_initialize(void);
 
 void terminal_setcolor(uint8_t color);
