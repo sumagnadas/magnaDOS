@@ -1,12 +1,24 @@
-struct bitmap
-{
-    uint8_t free[131072]; // each bit in each byte represents one page
-};
+#include "stdbool.h"
 
 #define ALIGN(x) ((x) & ~0xFFF)
 #define BITMAP_SET_ALLOCATED(pg) (pfa.free[(pg) / 8] |= (1 << ((pg) % 8)))
 #define BITMAP_SET_FREE(pg) (pfa.free[(pg) / 8] &= ~(1 << ((pg) % 8)))
 
+#define PAGE_DIR_MASK 0b11111111110000000000000000000000
+#define PAGE_TABLE_MASK 0b00000000001111111111000000000000
+
+extern uint32_t pg_dir[1024];
+
+struct bitmap
+{
+    uint8_t free[131072]; // each bit in each byte represents one page
+};
+
 int pfa_alloc();
 int pfa_unalloc(int);
 void init_pfa(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+void *kalloc(uint32_t size);
+void *mmap();
+void *kmap(int size, bool align);
+void *munmap();
+int heap_setup(uintptr_t heap_start, uint32_t size);

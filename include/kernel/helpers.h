@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stddef.h>
 
 static inline uint64_t read_msr(uint32_t msr)
 {
@@ -25,7 +26,7 @@ static inline void write_msr(uint32_t msr, uint64_t value)
         : "memory");
 }
 
-size_t strlen(const char *str)
+static size_t strlen(const char *str)
 {
     size_t len = 0;
     while (str[len])

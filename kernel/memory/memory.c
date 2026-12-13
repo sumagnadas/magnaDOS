@@ -1,3 +1,4 @@
+#include "stdint.h"
 #include "kernel/memory/memory.h"
 #include "kernel/userspace.h"
 #include "kernel/interrupts/interrupts.h"
@@ -51,7 +52,7 @@ __attribute__((aligned(4096))) uint8_t user_stack[USER_STACK_SIZE];
 
 // paging table and directory
 uint32_t pg_dir[1024] __attribute__((aligned(4096)));
-uint32_t pg_table[1024] __attribute__((aligned(4096)));
+uint32_t pg_table[256][1024] __attribute__((aligned(4096)));
 
 void gdt_set_gate(int num, uint32_t base, uint32_t limit,
                   uint8_t access, uint8_t gran)
@@ -91,18 +92,24 @@ void init_paging(void)
     // default page setup
     for (int i = 0; i < 1024; i++)
     {
-        pg_table[i] = (i * 0x1000) | 0x3; // identity map 0-4MB: P | R/W | U/S
-        pg_dir[i] = 0x2;                  // not present
+        pg_table[0][i] = (i * 0x1000) | 0x3; // identity map 0-4MB: P | R/W | U/S
+        pg_dir[i] = 0x2;                     // not present
     }
-    // higher half kernel
-    pg_dir[768] = (((uint32_t)pg_table) - 0xC0000000) | 0x7;
 
     // user page setup
     int code_idx = USER_CODE_PAGE / 0x1000;
     int stack_idx = USER_STACK_PAGE / 0x1000;
-    pg_table[stack_idx] = USER_STACK_PAGE | 0x7;
-    pg_table[code_idx] = USER_CODE_PAGE | 0x7;
+    pg_table[0][stack_idx] = USER_STACK_PAGE | 0x7;
+    pg_table[0][code_idx] = USER_CODE_PAGE | 0x7;
+    pg_dir[768 + 0] = (((uint32_t)pg_table[0]) - 0xC0000000) | 0x7;
 
+    // higher half kernel. Map all the shared page tables in 3GB+ virtual space to kernel for future VMM
+    for (int i = 1; i < 256; i++)
+    {
+        for (int j = 0; j < 1024; j++)
+            pg_table[i][j] = 0x2; // not present
+        pg_dir[768 + i] = (((uint32_t)pg_table[i]) - 0xC0000000) | 0x7;
+    }
     set_paging((uint32_t)pg_dir - 0xC0000000);
 }
 

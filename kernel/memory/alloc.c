@@ -1,8 +1,12 @@
 #include "stdint.h"
 #include "kernel/misc/multiboot.h"
+#include "kernel/misc/config.h"
 #include "kernel/memory/alloc.h"
+#include "kernel/video/tty.h"
+#include "stdbool.h"
 
 extern uint32_t kernel_start, kernel_end, boot_start, boot_end;
+extern uint32_t pg_dir[1024];
 
 struct bitmap pfa;
 
@@ -25,7 +29,7 @@ void init_pfa(uint32_t flags, uint32_t mmap_addr, uint32_t mmap_length, uint32_t
                 uint64_t end_pg = ALIGN(mmap->addr + mmap->len) / 0x1000;
 
                 // set free
-                for (int pg_no = start_pg; pg_no < end_pg; pg_no++)
+                for (uint64_t pg_no = start_pg; pg_no < end_pg; pg_no++)
                     BITMAP_SET_FREE(pg_no);
             }
         }
@@ -61,7 +65,7 @@ void init_pfa(uint32_t flags, uint32_t mmap_addr, uint32_t mmap_length, uint32_t
     // mark kernel area as reserved
     uint32_t kernel_start_pg = (uintptr_t)(&kernel_start) / 0x1000;
     uint32_t kernel_end_pg = (uintptr_t)(&kernel_end) / 0x1000;
-    for (int i = kernel_start_pg; i < kernel_end_pg; i++)
+    for (uint32_t i = kernel_start_pg; i < kernel_end_pg; i++)
     {
         BITMAP_SET_ALLOCATED(i);
     }
@@ -69,34 +73,122 @@ void init_pfa(uint32_t flags, uint32_t mmap_addr, uint32_t mmap_length, uint32_t
     // mark boot area as reserved
     uint32_t boot_start_pg = (uintptr_t)(&boot_start) / 0x1000;
     uint32_t boot_end_pg = (uintptr_t)(&boot_end) / 0x1000;
-    for (int i = boot_start_pg; i < boot_end_pg; i++)
+    for (uint32_t i = boot_start_pg; i < boot_end_pg; i++)
+    {
+        BITMAP_SET_ALLOCATED(i);
+    }
+
+    // 0-1MB as reserved
+    for (uint32_t i = 0; i < 250; i++)
     {
         BITMAP_SET_ALLOCATED(i);
     }
 }
+/*
+    Return physical page number, if available or 0.
+*/
 int pfa_alloc()
 {
     for (int i = 0; i < 131072; i++)
     {
         for (int j = 0; j < 8; i++)
         {
-            if (pfa.free[i] & (1 << j) == 0)
+            if ((pfa.free[i] & (1 << j)) == 0)
             {
                 // mark physicall page as allocated
                 pfa.free[i] |= (1 << j);
+                terminal_writestring("well, page!\n");
                 return i * 8 + j; // return page number;
             }
         }
     }
+    terminal_writestring("well, no page!\n");
     return 0;
 }
 int pfa_unalloc(int page)
 {
     int arr_index = page / 8, bit_ind = page % 8;
-    if (pfa.free[arr_index] & (1 << bit_ind) == 0)
+    if ((pfa.free[arr_index] & (1 << bit_ind)) == 0)
     {
         return 0;
     }
     pfa.free[arr_index] &= ~(1 << bit_ind);
     return 1;
+}
+list_node *kheap_free_list;
+int heap_setup(uintptr_t heap_start, uint32_t size)
+{
+    int pg_no = pfa_alloc();
+    if (!pg_no)
+        return 0;
+
+    // ALWAYS REMEMBER THAT PAGE TABLE CONTAINS PHYSICAL PAGE NUMBERS/ADDRESSES, NOT VIRTUAL ADDRESSS.
+    uint32_t *pg_table = (uint32_t *)(((pg_dir)[heap_start >> 22] & (~0xFFF)) + 0xC0000000);
+    pg_table[(heap_start & PAGE_TABLE_MASK) >> 12] = (pg_no << 12) | 0x3;
+
+    kheap_free_list = (list_node *)heap_start;
+    kheap_free_list->val = size;
+    kheap_free_list->next = 0;
+    return 1;
+}
+
+void *kmap(int size, bool align)
+{
+    if (align)
+    {
+        // list_node *r = kheap_free_list, *prev = 0, *n = 0, *prev_n;
+        // while (r != 0)
+        // {
+        //     if(((uintptr_t)r & ~0xFFF) != r){
+        //         uint32_t pg_addr = (r->val & ~0xFFF) + 1;
+        //         if (pg_addr + size < (r+r->val))
+        //         {
+        //             n = pg_addr;
+        //         }
+        //         prev = r;
+        //         r = r->next;
+        //     }
+        // }
+        // if(n > size){
+        //     list_node *new_n = (n+size);
+        //     new_n->val = n->val - size;
+        //     new_n->next = n->next;
+        // }
+        // if (n == kheap_free_list)
+        //     kheap_free_list = kheap_free_list->next;
+        // else if (n)
+        //     prev_n->next = n->next;
+    }
+    else
+    {
+        list_node *r = kheap_free_list, *prev = 0, *n = 0, *prev_n;
+        while (r != 0)
+        {
+            if (r->val >= size)
+            {
+                if (!n || n->val > r->val)
+                {
+                    prev_n = prev;
+                    n = r;
+                }
+            }
+            prev = r;
+            r = r->next;
+        }
+        if (!n)
+            return 0;
+        if (n->val > size)
+        {
+            list_node *new_n = (list_node *)((uintptr_t)n + size);
+            new_n->val = n->val - size;
+            new_n->next = n->next;
+            n->next = new_n;
+        }
+        if (n == kheap_free_list)
+            kheap_free_list = n->next;
+        else if (n)
+            prev_n->next = n->next;
+        return n;
+    }
+    return 0;
 }

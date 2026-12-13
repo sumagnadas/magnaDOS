@@ -1,5 +1,7 @@
 #include "kernel/interrupts/interrupts.h"
 #include "kernel/video/tty.h"
+#include "kernel/memory/alloc.h"
+#include "kernel/misc/config.h"
 
 /*
 Basic exception handler for any exception
@@ -22,9 +24,33 @@ void exception_handler(uint32_t vector, uint32_t error_code)
     switch (vector)
     {
     case 14:
+    { // page fault
+        uint8_t p = error_code & 1;
+        if (!p)
+        {
+            if (cr2 >= kheap_start && cr2 <= kheap_start + HEAP_SIZE)
+            {
+                uint32_t pgd = (cr2 & PAGE_DIR_MASK) >> 22, pgt = (cr2 & PAGE_TABLE_MASK) >> 12;
+                if (!(pg_dir[pgd] & 1))
+                {
+                    uint32_t frame = pfa_alloc();
+                    pg_dir[pgd] = frame | 0x3;
+                }
+                uint32_t *pg_table = (uint32_t *)(pg_dir[pgd] & ~0xFFF);
+                if (!(pg_table[pgt] & 1))
+                {
+                    uint32_t frame = pfa_alloc();
+                    pg_table[pgt] = frame | 0x3;
+                    asm volatile("invlpg [%0]" ::"m"(*(char *)(cr2 & ~0xFFF)) : "memory");
+                }
+                return;
+            }
+        }
         terminal_writestring(" cr2=");
         print_hex(cr2);
+        ;
         break;
+    }
 
     default:
         break;
