@@ -63,7 +63,11 @@ void kernel_main(void)
   smth[5] = 0;
   terminal_writestring(smth);
   terminal_writestring("\n");
-  char *smthelse = (char *)kmap(6, false);
+  print_hex((uintptr_t)smth);
+  terminal_writestring("\n");
+  char *smthelse = (char *)kmap(6, true);
+  print_hex((uintptr_t)smthelse);
+  terminal_writestring("\n");
   smthelse[0] = 'O';
   smthelse[1] = 'S';
   smthelse[2] = 'f';

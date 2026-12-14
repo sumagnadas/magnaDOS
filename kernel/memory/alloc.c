@@ -132,36 +132,66 @@ int heap_setup(uintptr_t heap_start, uint32_t size)
     return 1;
 }
 
+uintptr_t ceil_page(uintptr_t addr)
+{
+    uintptr_t pg_addr = (addr & ~0xFFF);
+    if (pg_addr == addr)
+        return pg_addr;
+    else
+        return pg_addr + 0x1000;
+}
+
 void *kmap(int size, bool align)
 {
     if (align)
     {
-        // list_node *r = kheap_free_list, *prev = 0, *n = 0, *prev_n;
-        // while (r != 0)
-        // {
-        //     if(((uintptr_t)r & ~0xFFF) != r){
-        //         uint32_t pg_addr = (r->val & ~0xFFF) + 1;
-        //         if (pg_addr + size < (r+r->val))
-        //         {
-        //             n = pg_addr;
-        //         }
-        //         prev = r;
-        //         r = r->next;
-        //     }
-        // }
-        // if(n > size){
-        //     list_node *new_n = (n+size);
-        //     new_n->val = n->val - size;
-        //     new_n->next = n->next;
-        // }
-        // if (n == kheap_free_list)
-        //     kheap_free_list = kheap_free_list->next;
-        // else if (n)
-        //     prev_n->next = n->next;
+        list_node *r = kheap_free_list, *prev = 0, *n = 0, *prev_n = 0;
+        while (r != 0)
+        {
+            uintptr_t pg_addr = ceil_page((uintptr_t)r);
+            uint32_t diff = pg_addr - (uintptr_t)r;
+            if (pg_addr + size < ((uintptr_t)r + r->val) && ((diff) == 0 || diff >= sizeof(list_node)))
+            {
+                prev_n = prev;
+                n = r;
+            }
+            prev = r;
+            r = r->next;
+        }
+        if (!n)
+            return 0;
+        uintptr_t pg_addr = ceil_page((uintptr_t)n);
+        if ((uintptr_t)n == pg_addr)
+        {
+            if (n->val > size)
+            {
+                list_node *new_n = (list_node *)((uintptr_t)n + size);
+                new_n->val = n->val - size;
+                new_n->next = n->next;
+                n->next = new_n;
+            }
+            if (n == kheap_free_list)
+                kheap_free_list = n->next;
+            else if (n)
+                prev_n->next = n->next;
+        }
+        else
+        {
+            uint32_t diff = pg_addr - (uintptr_t)n;
+            if (size < n->val - (diff))
+            {
+                list_node *new_n = (list_node *)((uintptr_t)pg_addr + size);
+                new_n->val = n->val - (diff)-size;
+                new_n->next = n->next;
+                n->next = new_n;
+            }
+            n->val = diff;
+        }
+        return (void *)pg_addr;
     }
     else
     {
-        list_node *r = kheap_free_list, *prev = 0, *n = 0, *prev_n;
+        list_node *r = kheap_free_list, *prev = 0, *n = 0, *prev_n = 0;
         while (r != 0)
         {
             if (r->val >= size)
@@ -190,5 +220,4 @@ void *kmap(int size, bool align)
             prev_n->next = n->next;
         return n;
     }
-    return 0;
 }
