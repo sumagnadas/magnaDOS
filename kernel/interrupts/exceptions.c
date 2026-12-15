@@ -23,20 +23,25 @@ void exception_handler(uint32_t vector, uint32_t error_code)
     // Vector specific info
     switch (vector)
     {
+    /* page fault */
     case 14:
-    { // page fault
-        uint8_t p = error_code & 1;
-        if (!p)
+    {
+        uint8_t present = error_code & 1;
+        if (!present)
         {
+            // if the memory is actually in a mapped area. (for now, just checks if its inside the heap)
             if (cr2 >= kheap_start && cr2 <= kheap_start + HEAP_SIZE)
             {
                 uint32_t pgd = (cr2 & PAGE_DIR_MASK) >> 22, pgt = (cr2 & PAGE_TABLE_MASK) >> 12;
+                /* Page table not present, allocate page table */
                 if (!(pg_dir[pgd] & 1))
                 {
                     uint32_t frame = pfa_alloc();
                     pg_dir[pgd] = frame | 0x3;
                 }
                 uint32_t *pg_table = (uint32_t *)(pg_dir[pgd] & ~0xFFF);
+
+                /* Page not present, allocate page */
                 if (!(pg_table[pgt] & 1))
                 {
                     uint32_t frame = pfa_alloc();

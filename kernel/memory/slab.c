@@ -55,12 +55,13 @@ void cache_grow(cache *c)
     new_slab->next = c->slab_free;
     c->slab_free = new_slab;
 }
+
 // TODO: remove recursion and redundant code if necessary.
 void *get_obj(cache *c)
 {
     list_node *use_top = c->slab_use;
     uintptr_t obj;
-    if (use_top)
+    if (use_top) // take from slabs in use
     {
         // get object
         slab_h *slab = (slab_h *)use_top->val;
@@ -77,7 +78,7 @@ void *get_obj(cache *c)
             c->slab_use = nxt_use;
         }
     }
-    else
+    else // take from fully free slabs
     {
         list_node *free_top = c->slab_free;
         if (free_top)
@@ -96,8 +97,9 @@ void *get_obj(cache *c)
         }
         else
         {
-            // call cache grow and call this function again
+            // grow cache as no free object available
             cache_grow(c);
+            // return object by calling this function again
             obj = (uintptr_t)get_obj(c);
         }
     }
@@ -106,16 +108,18 @@ void *get_obj(cache *c)
 
 void free_obj(cache *c, void *obj)
 {
+    // Return the object to the slab.
     uintptr_t slab_addr = ALIGN((uintptr_t)obj);
     slab_h *slab = (slab_h *)slab_addr;
     slab_n *node = (slab_n *)obj;
     node->next = slab->free_list;
     slab->free_list = node;
     slab->obj_use--;
-    // if initially in full list
+
+    // if initially in full list,
     if (slab->free_list->next == 0)
     {
-        // if initially in full list, transfer to use list.
+        // ...transfer to use list.
         list_node *full = c->slab_full, *prev = 0;
         while (full && full->val != slab_addr)
         {
@@ -134,9 +138,10 @@ void free_obj(cache *c, void *obj)
             c->slab_use = full;
         }
     }
-    // if no objs in use.
+    // if no objs in use,
     if (slab->obj_use == 0)
     {
+        // ...transfer to free list.
         list_node *use = c->slab_use, *prev = 0;
         while (use && use->val != slab_addr)
         {
