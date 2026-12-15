@@ -1,21 +1,9 @@
-#include <stdbool.h>
 #include <stdint.h>
 #include "kernel/video/tty.h"
 #include "kernel/memory/alloc.h"
 #include "kernel/interrupts/interrupts.h"
 #include "kernel/misc/config.h"
-// extern struct bitmap pfa;
-
-/* Check if the compiler thinks you are targeting the wrong operating system. */
-// #if defined(__linux__)
-// #error \
-//     "You are not using a cross-compiler, you will most certainly run into trouble"
-// #endif
-
-/* This tutorial will only work for the 32-bit ix86 targets. */
-#if !defined(__i386__)
-#error "This tutorial needs to be compiled with a ix86-elf compiler"
-#endif
+#include "kernel/memory/slab.h"
 
 extern void jump_user_code();
 
@@ -53,8 +41,11 @@ void kernel_main(void)
   if (!status)
     terminal_writestring("No heap? :(\n");
 
-  // kmap test for dynamic allocation
-  char *smth = (char *)kmap(6, false);
+  // cache test for dynamic allocation
+  cache *c = cache_init("string", 6);
+
+  // Initial test
+  char *smth = (char *)get_obj(c);
   smth[0] = 'H';
   smth[1] = '2';
   smth[2] = 'B';
@@ -62,10 +53,11 @@ void kernel_main(void)
   smth[4] = '\n';
   smth[5] = 0;
   terminal_writestring(smth);
-  terminal_writestring("\n");
   print_hex((uintptr_t)smth);
   terminal_writestring("\n");
-  char *smthelse = (char *)kmap(6, true);
+
+  // multiple object test
+  char *smthelse = (char *)get_obj(c);
   print_hex((uintptr_t)smthelse);
   terminal_writestring("\n");
   smthelse[0] = 'O';
@@ -75,17 +67,16 @@ void kernel_main(void)
   smthelse[4] = 's';
   smthelse[5] = 0;
   terminal_writestring(smthelse);
-  // for (int i = 0; i < 100; i += 4)
-  // {
-  //   uint32_t n = 0;
-  //   n |= pfa.free[i] << 24;
-  //   n |= pfa.free[i + 1] << 16;
-  //   n |= pfa.free[i + 2] << 8;
-  //   n |= pfa.free[i + 3];
-  //   print_hex(n);
-  // }
   terminal_writestring("\n");
-  /* Number display testing*/
+
+  // free an object test
+  print_hex(slab_get_use((uintptr_t)smth));
+  terminal_writestring("\n");
+  free_obj(c, smthelse);
+  print_hex(slab_get_use((uintptr_t)smth));
+  terminal_writestring("\n");
+
+  /* Number display testing */
   terminal_writestring("This is a number, ");
   print_dec(189);
   terminal_writestring(" and this is a hex, ");
