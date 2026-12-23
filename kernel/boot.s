@@ -65,6 +65,7 @@ mbi_magic: .skip 4
 stack_bottom:
 .skip 16384 # 16 KiB
 stack_top:
+.global stack_top
 
 .section .text
 .include "kernel/idt.s"
@@ -147,28 +148,83 @@ higher_half_start:
 // setup for syscall handler
 .global syscall_stub
 .extern syscall_handler
+.extern context_switch
 syscall_stub:
     pushad
-	
-	// push all the arguments
-	push ebp
-	push edi
-	push esi
-	push edx
-	push ecx
-	push ebx
-	push eax
+    cld
+
+    // Save user segments and switch to kernel data segment (0x10)
+    push ds
+    push es
+    push fs
+    push gs
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+
+    // With 4 segment pushes (16B) + pushad (32B) = 48 bytes above ESP:
+    // - struct register_t starts at [esp + 16] (ESP slot is [esp + 28])
+    // - CPU iret frame starts at [esp + 48] (EIP is [esp + 48], User ESP is [esp + 60])
+
+	// Push arguments for the syscall
+    mov eax, [esp + 60]
+    mov [esp + 28], eax
+    lea ebx, [esp + 16]     // Pointer to struct register_t
+    push ebx                // 1st arg: struct register_t *regs
 
     call syscall_handler
-	// pop them
-	pop eax
-	pop ebx
-	pop ecx
-	pop edx
-	pop esi
-	pop edi
-	pop ebp
+
+	// for context_switch as compiler optimization
+	// uses the stack as it wishes
+	add esp, 4
+	mov eax, [esp + 48]     // User EIP
+    lea ebx, [esp + 16]     // Pointer to struct register_t
+    push eax                // 2nd arg: uint32_t eip
+    push ebx                // 1st arg: struct register_t *regs
+
+    call context_switch
+
+    add esp, 8              // Clean up both pushed arguments (8 bytes)
+
+    pop gs
+    pop fs
+    pop es
+    pop ds
     popad
     iret
 
+.global ctx_switch
+ctx_switch:
+	// discard eip
+	add esp, 4
 
+	// store in register to not deal with ESP offsets
+	mov eax, [esp+12] // ESP
+	mov ecx, [esp+32] // EIP
+	
+	// ???
+	mov dx, (4 * 8) | 3 // ring 3 data with bottom 2 bits set for ring 3
+	mov ds, dx
+	mov es, dx 
+	mov fs, dx 
+	mov gs, dx // SS is handled by iret
+
+	// set up stack frame for iret
+	push (4 * 8) | 3    // SS
+	push eax            // User ESP
+	pushf               // EFLAGS
+	or dword ptr [esp], 0x200 // Ensure IF=1 so IRQs fire in Ring 3
+	push (3 * 8) | 3    // CS
+	push ecx            // User EIP
+
+	// back mov regs
+	mov edi, [esp+20]
+	mov esi, [esp+24]
+	mov ebp, [esp+28]
+	mov ebx, [esp+36]
+	mov edx, [esp+40]
+	mov ecx, [esp+44]
+	mov eax, [esp+48]
+	iret

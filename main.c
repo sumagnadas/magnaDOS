@@ -4,11 +4,16 @@
 #include "kernel/interrupts/interrupts.h"
 #include "kernel/misc/config.h"
 #include "kernel/memory/slab.h"
+#include "kernel/process/process.h"
 
 extern void jump_user_code();
 
-void syscall_handler(int code, uint32_t arg1, uint32_t arg2, uint32_t arg3, uint32_t arg4, uint32_t arg5, uint32_t arg6)
+void syscall_handler(struct register_t *regs)
 {
+  // arguments order
+  // eax -> code
+  // arg1...7 -> ebx, ecx, edx, esi, edi, ebp
+  uint32_t code = regs->eax, arg1 = regs->ebx;
   switch (code)
   {
   case 1:
@@ -19,6 +24,11 @@ void syscall_handler(int code, uint32_t arg1, uint32_t arg2, uint32_t arg3, uint
     break;
   }
 }
+
+extern list_node *process_qf, *process_qe, *curr_process;
+extern char stack_top[];
+extern void proc_b_code(void);
+extern uint32_t pg_dir[1024];
 
 void kernel_main(void)
 {
@@ -80,9 +90,46 @@ void kernel_main(void)
   terminal_writestring("This is a number, ");
   print_dec(189);
   terminal_writestring(" and this is a hex, ");
-  print_hex(0x40);
+  print_hex((uintptr_t)proc_b_code);
   terminal_putchar('\n');
 
   // Jump to userspace after all set up.
+  pcb_t *proc_a = (pcb_t *)kmap(sizeof(pcb_t), false);
+  pcb_t *proc_b = (pcb_t *)kmap(sizeof(pcb_t), false);
+
+  // node setup
+  curr_process = (list_node *)kmap(sizeof(list_node), false);
+  curr_process->val = (uintptr_t)proc_a;
+
+  list_node *node_b = (list_node *)kmap(sizeof(list_node), false);
+  node_b->val = (uintptr_t)proc_b;
+
+  // queue setup
+  process_qf = node_b;
+  process_qf->next = curr_process;
+  process_qe = curr_process;
+
+  curr_process->next = node_b;
+  // pcb a
+  proc_a->pid = 1;
+  proc_a->kstack = (uintptr_t)stack_top;
+
+  // pcb b
+  proc_b->pid = 2;
+  proc_b->eip = (uintptr_t)proc_b_code;
+  uintptr_t kstack = (uintptr_t)kmap(4096, true), ustack = (uintptr_t)kmap(4096, true);
+
+  proc_b->kstack = kstack + 4096;
+  proc_b->saved_regs.esp = ustack + 4096;
+
+  // mark the ustack as user read-write
+  uint32_t pde_idx = ustack >> 22;
+  uint32_t pte_idx = (ustack >> 12) & 0x3FF;
+
+  uint32_t *table = (uint32_t *)((pg_dir[pde_idx] & ~0xFFF) + 0xC0000000);
+  pg_dir[pde_idx] |= 0x7; /* bit 1 = R/W, bit 2 = U/S */
+  table[pte_idx] |= 0x7;
+
+  // jump to user code
   jump_user_code();
 }

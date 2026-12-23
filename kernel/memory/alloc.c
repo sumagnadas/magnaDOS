@@ -141,7 +141,7 @@ uintptr_t ceil_page(uintptr_t addr)
         return pg_addr + 0x1000;
 }
 
-void *kmap(int size, bool align)
+void *kmap(uint32_t size, bool align)
 {
     if (align)
     {
@@ -150,7 +150,7 @@ void *kmap(int size, bool align)
         {
             uintptr_t pg_addr = ceil_page((uintptr_t)r);
             uint32_t diff = pg_addr - (uintptr_t)r;
-            if (pg_addr + size < ((uintptr_t)r + r->val) && ((diff) == 0 || diff >= sizeof(list_node)))
+            if (pg_addr + size <= ((uintptr_t)r + r->val) && ((diff) == 0 || diff >= sizeof(list_node)))
             {
                 prev_n = prev;
                 n = r;
@@ -163,7 +163,7 @@ void *kmap(int size, bool align)
         uintptr_t pg_addr = ceil_page((uintptr_t)n);
         if ((uintptr_t)n == pg_addr)
         {
-            if (n->val > size)
+            if (n->val >= (uintptr_t)size + sizeof(list_node))
             {
                 list_node *new_n = (list_node *)((uintptr_t)n + size);
                 new_n->val = n->val - size;
@@ -178,7 +178,7 @@ void *kmap(int size, bool align)
         else
         {
             uint32_t diff = pg_addr - (uintptr_t)n;
-            if (size < n->val - (diff))
+            if (n->val - diff >= (uint32_t)size + sizeof(list_node))
             {
                 list_node *new_n = (list_node *)((uintptr_t)pg_addr + size);
                 new_n->val = n->val - (diff)-size;
@@ -207,7 +207,7 @@ void *kmap(int size, bool align)
         }
         if (!n)
             return 0;
-        if (n->val > size)
+        if (n->val >= (uint32_t)size + sizeof(list_node))
         {
             list_node *new_n = (list_node *)((uintptr_t)n + size);
             new_n->val = n->val - size;

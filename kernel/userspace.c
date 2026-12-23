@@ -2,15 +2,22 @@
 
 void user_code()
 {
-    char *mesg = "Hello, This is from userspace!\n";
-    asm volatile("int 0x80"
-                 :
-                 : "a"(1), "b"(mesg) : "memory");
-    mesg = "Hello, This is from userspace again!\n";
-    asm volatile("int 0x80"
-                 :
-                 : "a"(1), "b"(mesg) : "memory");
+    char *mesg = "HAHA";
     for (;;)
     {
+        asm volatile("int 0x80"
+                     :
+                     : "a"(1), "b"(mesg) : "memory");
+    }
+}
+
+void proc_b_code()
+{
+    char *mesg = "HUHU";
+    for (;;)
+    {
+        asm volatile("int 0x80"
+                     :
+                     : "a"(1), "b"(mesg) : "memory");
     }
 }

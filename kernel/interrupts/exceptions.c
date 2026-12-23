@@ -12,7 +12,7 @@ MIGHT print extra info for certain vectors.
 void exception_handler(uint32_t vector, uint32_t error_code)
 {
     uint32_t cr2;
-    asm volatile("mov %%cr2, %0" : "=r"(cr2));
+    asm volatile("mov %0, %%cr2" : "=r"(cr2)::"memory");
 
     // General exception description
     terminal_writestring("EXCEPTION vec=");
