@@ -1,0 +1,41 @@
+## Repository Structure
+- `include` (All the header files for the kernel)
+  - `drivers`
+    - `keyboard`
+      - `keyboard.h` (Keyboard input handler)
+    - `video`
+      - `tty.c`
+  - `kernel`
+    - `interrupts` (interrupt and exception handling)
+      - `apic.h` (APIC and timer setup, calibration with RTC, etc)
+      - `idt.h` (IDT setup)
+    - `memory` (Memory Management)
+      - `alloc.h` (Memory allocation backend, both physical and virtual)
+      - `memory.h` (Memory allocation initialization)
+      - `slab.h` (SLUB+SLAB allocator setup.)
+    
+    Need a better frontend header for memory.
+  - `misc` (Files which are common or very small to be their seperate folders)
+    - `common.h` (Common structs and defines)
+    - `multiboot.h` (multiboot version 1 struct definitions)
+  - `process` (Process management, forking, virtual address space, scheduling)
+    - `process.h`(PCB definitions)
+- `drivers`
+  - `keyboard`
+    - `keyboard.c` (Keyboard input handler)
+  - `video`
+    - `tty.c`
+- `kernel` (Souurce file making up the whole OS)
+  - `interrupts` (interrupt and exception handling)
+    - `apic.c` (APIC and timer setup, calibration with RTC, etc)
+    - `idt.c` (IDT setup functions)
+    - `handlers.c` (Exception handlers)
+  - `memory` (Memory Management)
+    - `alloc.c` (Memory allocation backend, both physical and virtual)
+    - `memory.c` (Memory allocation initialization)
+    - `slab.c` (SLUB+SLAB allocator setup.)
+  - `misc` (Files which are common or very small to be their seperate folders)
+    - `common.c` (Common structs and defines)
+    - `multiboot.c` (multiboot version 1 function definitions)
+  - `process` (Process management, forking, virtual address space, scheduling)
+    - `process.h`(Context switch code, forking)
