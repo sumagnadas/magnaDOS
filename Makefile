@@ -1,7 +1,7 @@
 .PHONY: all build_dir
 
 BUILD_DIR := build
-FOLDERS := lib kernel
+FOLDERS := lib kernel drivers
 OS_NAME := small_os
 CFLAGS := -ffreestanding -O2 -masm=intel -Iinclude
 
@@ -35,19 +35,31 @@ $(BUILD_DIR)/$(OS_NAME): build_dir $(BUILD_DIR)/base.knl $(BUILD_DIR)/lib/boot.o
 $(BUILD_DIR)/lib/boot.o: build_dir kernel/boot.s
 	i686-elf-as kernel/boot.s -o $(BUILD_DIR)/lib/boot.o
 
-$(BUILD_DIR)/lib/kernel.o: kernel/interrupts/*.c kernel/video/*.c kernel/memory/*.c kernel/process/*.c kernel/userspace.c kernel/misc/*.c
+$(BUILD_DIR)/lib/drivers.o: drivers/video/*.c drivers/keyboard/*.c
+	for f in drivers/video/*.c; do \
+		name=$$(basename $$f .c); \
+		i686-elf-gcc -c $$f -o $(BUILD_DIR)/drivers/video/$$name.o $(CFLAGS) -std=gnu99 -Wall -Wextra; \
+	done
+	i686-elf-ld -r $(BUILD_DIR)/drivers/video/*.o -o $(BUILD_DIR)/drivers/video.o
+
+	for f in drivers/keyboard/*.c; do \
+		name=$$(basename $$f .c); \
+		i686-elf-gcc -c $$f -o $(BUILD_DIR)/drivers/keyboard/$$name.o $(CFLAGS) -std=gnu99 -Wall -Wextra; \
+	done
+	i686-elf-ld -r $(BUILD_DIR)/drivers/keyboard/*.o -o $(BUILD_DIR)/drivers/keyboard.o
+	
+	i686-elf-ld -r \
+		$(BUILD_DIR)/drivers/keyboard.o \
+		$(BUILD_DIR)/drivers/video.o \
+	-o $(BUILD_DIR)/lib/drivers.o
+
+$(BUILD_DIR)/lib/kernel.o: kernel/interrupts/*.c kernel/memory/*.c kernel/process/*.c kernel/userspace.c kernel/misc/*.c
 	for f in kernel/interrupts/*.c; do \
 		name=$$(basename $$f .c); \
 		i686-elf-gcc -c $$f -o $(BUILD_DIR)/kernel/interrupts/$$name.o $(CFLAGS) -std=gnu99 -Wall -Wextra; \
 	done
 	i686-elf-ld -r $(BUILD_DIR)/kernel/interrupts/*.o -o $(BUILD_DIR)/kernel/interrupts.o
 
-	for f in kernel/video/*.c; do \
-		name=$$(basename $$f .c); \
-		i686-elf-gcc -c $$f -o $(BUILD_DIR)/kernel/video/$$name.o $(CFLAGS) -std=gnu99 -Wall -Wextra; \
-	done
-	i686-elf-ld -r $(BUILD_DIR)/kernel/video/*.o -o $(BUILD_DIR)/kernel/video.o
-	
 	for f in kernel/memory/*.c; do \
 		name=$$(basename $$f .c); \
 		i686-elf-gcc -c $$f -o $(BUILD_DIR)/kernel/memory/$$name.o $(CFLAGS) -std=gnu99 -Wall -Wextra; \
@@ -72,15 +84,15 @@ $(BUILD_DIR)/lib/kernel.o: kernel/interrupts/*.c kernel/video/*.c kernel/memory/
 		$(BUILD_DIR)/kernel/process.o \
 		$(BUILD_DIR)/kernel/userspace.o \
 		$(BUILD_DIR)/kernel/interrupts.o \
-		$(BUILD_DIR)/kernel/video.o \
 		$(BUILD_DIR)/kernel/misc.o \
 	-o $(BUILD_DIR)/lib/kernel.o
 
-$(BUILD_DIR)/base.knl: $(BUILD_DIR)/lib/kernel.o main.c
+$(BUILD_DIR)/base.knl: $(BUILD_DIR)/lib/kernel.o $(BUILD_DIR)/lib/drivers.o main.c
 	i686-elf-gcc -c main.c -o $(BUILD_DIR)/lib/main.o $(CFLAGS) -std=gnu99 -Wall -Wextra
 	i686-elf-ld -r \
 		$(BUILD_DIR)/lib/main.o \
 		$(BUILD_DIR)/lib/kernel.o \
+		$(BUILD_DIR)/lib/drivers.o \
 	-o $(BUILD_DIR)/base.knl
 
 launch: build_dir iso

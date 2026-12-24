@@ -1,8 +1,7 @@
 
-#include "kernel/interrupts/interrupts.h"
 #include "kernel/interrupts/apic.h"
 #include "kernel/helpers.h"
-#include "kernel/video/tty.h"
+#include "drivers/video/tty.h"
 #include "kernel/memory/memory.h"
 
 uint64_t volatile lapic_base;
@@ -31,16 +30,6 @@ void init_lapic_timer(void)
     LAPIC_REG(0x3E0) = 0x3;
     LAPIC_REG(0x380) = 0x1000000;
     LAPIC_REG(0x320) = 0x20 | 0x20000; // vector 0x20, bit17=periodic
-}
-
-int val = 0;
-void timer_interrupt(void)
-{
-    val++;
-    terminal_writestring("Timer int ");
-    print_dec(val);
-    terminal_putchar('\n');
-    LAPIC_REG(0xB0) = 0; // EOI — any write, not a port_out like the PIC
 }
 
 void ioapic_write(uint8_t reg, uint32_t val)

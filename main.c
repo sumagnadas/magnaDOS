@@ -1,29 +1,11 @@
 #include <stdint.h>
-#include "kernel/video/tty.h"
+#include "drivers/video/tty.h"
 #include "kernel/memory/alloc.h"
-#include "kernel/interrupts/interrupts.h"
-#include "kernel/misc/config.h"
+#include "kernel/misc/common.h"
 #include "kernel/memory/slab.h"
 #include "kernel/process/process.h"
 
 extern void jump_user_code();
-
-void syscall_handler(struct register_t *regs)
-{
-  // arguments order
-  // eax -> code
-  // arg1...7 -> ebx, ecx, edx, esi, edi, ebp
-  uint32_t code = regs->eax, arg1 = regs->ebx;
-  switch (code)
-  {
-  case 1:
-    terminal_writestring((char *)arg1);
-    break;
-
-  default:
-    break;
-  }
-}
 
 extern list_node *process_qf, *process_qe, *curr_process;
 extern char stack_top[];

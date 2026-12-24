@@ -1,8 +1,10 @@
-#include "kernel/interrupts/interrupts.h"
+#include "stdint.h"
+#include "kernel/misc/common.h"
+
 /* APIC */
 extern uint64_t volatile lapic_base;
 
-#define IA32_APIC_BASE_MSR 0x1B
+#define IA32_APIC_BASE_MSR phys_to_virt(0x1B)
 #define LAPIC_REG(offset) (*(volatile uint32_t *)((uint8_t *)lapic_base + (offset)))
 
 #define LAPIC_EOI 0xB0

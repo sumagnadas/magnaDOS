@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include "kernel/misc/config.h"
+#include "kernel/misc/common.h"
 #ifndef _PROCESS_H_
 #define _PROCESS_H_
 typedef struct process_context_t

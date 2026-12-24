@@ -1,5 +1,5 @@
-#include <stdint.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stddef.h"
 
 static inline uint64_t read_msr(uint32_t msr)
 {

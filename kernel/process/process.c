@@ -1,6 +1,6 @@
 #include <stdint.h>
 #include "kernel/process/process.h"
-#include "kernel/video/tty.h"
+#include "drivers/video/tty.h"
 
 // typedef struct process_context_t
 // {

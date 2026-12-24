@@ -1,10 +1,10 @@
 #include "stdint.h"
 #include "stdbool.h"
-#include "kernel/misc/config.h"
+#include "kernel/misc/common.h"
 #include "kernel/helpers.h"
 #include "kernel/memory/alloc.h"
 #include "kernel/memory/slab.h"
-#include "kernel/video/tty.h"
+#include "drivers/video/tty.h"
 
 struct slab_n
 {

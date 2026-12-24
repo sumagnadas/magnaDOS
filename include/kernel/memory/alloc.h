@@ -26,7 +26,7 @@ int pfa_unalloc(int);
 
 // Kernel Virtual Memory manager
 /* Returns a free region of specified size inside the heap, that can be page aligned */
-void *kmap(int size, bool align);
+void *kmap(uint32_t size, bool align);
 void *munmap();
 
 /* Sets up a heap at the specified start location with specified size */

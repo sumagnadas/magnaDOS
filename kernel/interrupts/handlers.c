@@ -1,7 +1,7 @@
-#include "kernel/interrupts/interrupts.h"
-#include "kernel/video/tty.h"
+#include "drivers/video/tty.h"
 #include "kernel/memory/alloc.h"
-#include "kernel/misc/config.h"
+#include "kernel/misc/common.h"
+#include "kernel/interrupts/apic.h"
 
 /*
 Basic exception handler for any exception
@@ -65,4 +65,33 @@ void exception_handler(uint32_t vector, uint32_t error_code)
     // infinite loop
     for (;;)
         asm volatile("cli; hlt");
+}
+
+// Syscall handler
+void syscall_handler(struct register_t *regs)
+{
+    // arguments order
+    // eax -> code
+    // arg1...7 -> ebx, ecx, edx, esi, edi, ebp
+    uint32_t code = regs->eax, arg1 = regs->ebx;
+    switch (code)
+    {
+    case 1:
+        terminal_writestring((char *)arg1);
+        break;
+
+    default:
+        break;
+    }
+}
+
+// Timer handler
+uint32_t val = 0;
+void timer_interrupt(void)
+{
+    val++;
+    terminal_writestring("Timer int ");
+    print_dec(val);
+    terminal_putchar('\n');
+    LAPIC_REG(0xB0) = 0; // EOI — any write, not a port_out like the PIC
 }

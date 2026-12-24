@@ -1,4 +1,4 @@
-#include "kernel/video/tty.h"
+#include "drivers/video/tty.h"
 #include "kernel/helpers.h"
 
 static size_t terminal_row;

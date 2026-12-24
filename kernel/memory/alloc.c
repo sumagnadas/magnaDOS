@@ -1,8 +1,8 @@
 #include "stdint.h"
 #include "kernel/misc/multiboot.h"
-#include "kernel/misc/config.h"
+#include "kernel/misc/common.h"
 #include "kernel/memory/alloc.h"
-#include "kernel/video/tty.h"
+#include "drivers/video/tty.h"
 #include "stdbool.h"
 
 extern uint32_t kernel_start, kernel_end, boot_start, boot_end;

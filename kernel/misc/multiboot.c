@@ -1,7 +1,7 @@
 #include "stdint.h"
 #include "kernel/misc/multiboot.h"
 #include "kernel/memory/alloc.h"
-#include "kernel/video/tty.h"
+#include "drivers/video/tty.h"
 extern struct bitmap pfa;
 
 /* Check if the bit BIT in FLAGS is set. */

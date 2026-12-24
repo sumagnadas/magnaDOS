@@ -2,7 +2,6 @@
 #include "kernel/memory/memory.h"
 #include "kernel/process/process.h"
 #include "kernel/userspace.h"
-#include "kernel/interrupts/interrupts.h"
 
 #define USER_STACK_SIZE 4096 // one page user stack
 #define USER_CODE_PAGE (((uint32_t)(user_code) & ~0xFFF) - 0xC0000000)

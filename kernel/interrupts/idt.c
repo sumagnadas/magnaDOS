@@ -1,4 +1,6 @@
-#include "kernel/interrupts/interrupts.h"
+#include "stdbool.h"
+#include "stdint.h"
+#include "drivers/keyboard/keyboard.h"
 #include "kernel/interrupts/idt.h"
 
 typedef struct
@@ -78,7 +80,6 @@ void idt_init()
     ioport_out(PIC1_DATA_PORT, 0xff);
     ioport_out(PIC2_DATA_PORT, 0xff);
 
-    // kb_init();
     // LOAD IDT
     __asm__ volatile("lidt %0" : : "m"(idtr)); // load the new IDT
     __asm__ volatile("sti");                   // set the interrupt flag
