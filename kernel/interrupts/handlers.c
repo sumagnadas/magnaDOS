@@ -90,8 +90,8 @@ uint32_t val = 0;
 void timer_interrupt(void)
 {
     val++;
-    terminal_writestring("Timer int ");
-    print_dec(val);
+    // terminal_writestring("Timer int ");
+    // print_dec(val);
     terminal_putchar('\n');
     LAPIC_REG(0xB0) = 0; // EOI — any write, not a port_out like the PIC
 }

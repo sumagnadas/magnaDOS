@@ -145,56 +145,6 @@ higher_half_start:
 1:	hlt
 	jmp 1b
 
-// setup for syscall handler
-.global syscall_stub
-.extern syscall_handler
-.extern context_switch
-syscall_stub:
-    pushad
-    cld
-
-    // Save user segments and switch to kernel data segment (0x10)
-    push ds
-    push es
-    push fs
-    push gs
-    mov ax, 0x10
-    mov ds, ax
-    mov es, ax
-    mov fs, ax
-    mov gs, ax
-
-    // With 4 segment pushes (16B) + pushad (32B) = 48 bytes above ESP:
-    // - struct register_t starts at [esp + 16] (ESP slot is [esp + 28])
-    // - CPU iret frame starts at [esp + 48] (EIP is [esp + 48], User ESP is [esp + 60])
-
-	// Push arguments for the syscall
-    mov eax, [esp + 60]
-    mov [esp + 28], eax
-    lea ebx, [esp + 16]     // Pointer to struct register_t
-    push ebx                // 1st arg: struct register_t *regs
-
-    call syscall_handler
-
-	// for context_switch as compiler optimization
-	// uses the stack as it wishes
-	add esp, 4
-	mov eax, [esp + 48]     // User EIP
-    lea ebx, [esp + 16]     // Pointer to struct register_t
-    push eax                // 2nd arg: uint32_t eip
-    push ebx                // 1st arg: struct register_t *regs
-
-    call context_switch
-
-    add esp, 8              // Clean up both pushed arguments (8 bytes)
-
-    pop gs
-    pop fs
-    pop es
-    pop ds
-    popad
-    iret
-
 .global ctx_switch
 ctx_switch:
 	// discard eip
