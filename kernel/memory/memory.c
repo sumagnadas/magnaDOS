@@ -1,5 +1,7 @@
 #include "stdint.h"
 #include "kernel/memory/memory.h"
+#include "kernel/memory/alloc.h"
+#include "drivers/video/tty.h"
 #include "kernel/process/process.h"
 #include "kernel/userspace.h"
 
@@ -32,6 +34,7 @@ extern void set_paging(uint32_t);
 struct gdt_entry gdt[6];
 struct gdt_ptr gp;
 struct tss TSS = {0};
+cache *node_cache = (cache *)0, *pcb_cache = (cache *)0;
 
 // user stack definition
 __attribute__((aligned(4096))) uint8_t user_stack[USER_STACK_SIZE];
@@ -127,4 +130,18 @@ void map_lapic(uint32_t lapic_base, uint32_t ioapic_base)
     }
     asm volatile("invlpg [%0]" ::"r"(lapic_base) : "memory");
     asm volatile("invlpg [%0]" ::"r"(ioapic_base) : "memory");
+}
+
+// function for setting up memory, allocators, etc
+void memory_setup()
+{
+
+    // setup kernel heap
+    int status = heap_setup(kheap_start, HEAP_SIZE);
+    if (!status)
+        terminal_writestring("No heap? :(\n");
+
+    // setup slab cache for linked_list_node and pcb_t
+    node_cache = cache_init("list_node", sizeof(list_node));
+    pcb_cache = cache_init("pcb_t", sizeof(pcb_t));
 }

@@ -1,8 +1,8 @@
-#include <stdint.h>
+#include "stdint.h"
 #include "drivers/video/tty.h"
 #include "kernel/memory/alloc.h"
 #include "kernel/misc/common.h"
-#include "kernel/memory/slab.h"
+#include "kernel/memory/memory.h"
 #include "kernel/process/process.h"
 
 extern void jump_user_code();
@@ -29,9 +29,7 @@ void kernel_main(void)
   terminal_writestring("\nColor brightening\n");
   terminal_writestring("Hello, This is from kernel before jumping!\n");
 
-  int status = heap_setup(kheap_start, HEAP_SIZE);
-  if (!status)
-    terminal_writestring("No heap? :(\n");
+  memory_setup();
 
   // cache test for dynamic allocation
   cache *c = cache_init("string", 6);
@@ -76,14 +74,14 @@ void kernel_main(void)
   terminal_putchar('\n');
 
   // Jump to userspace after all set up.
-  pcb_t *proc_a = (pcb_t *)kmap(sizeof(pcb_t), false);
-  pcb_t *proc_b = (pcb_t *)kmap(sizeof(pcb_t), false);
+  pcb_t *proc_a = (pcb_t *)get_obj(pcb_cache);
+  pcb_t *proc_b = (pcb_t *)get_obj(pcb_cache);
 
   // node setup
-  curr_process = (list_node *)kmap(sizeof(list_node), false);
+  curr_process = (list_node *)get_obj(node_cache);
   curr_process->val = (uintptr_t)proc_a;
 
-  list_node *node_b = (list_node *)kmap(sizeof(list_node), false);
+  list_node *node_b = (list_node *)get_obj(node_cache);
   node_b->val = (uintptr_t)proc_b;
 
   // queue setup
