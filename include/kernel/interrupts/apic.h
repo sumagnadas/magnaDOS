@@ -1,4 +1,5 @@
 #include "stdint.h"
+#include "stdbool.h"
 #include "kernel/misc/common.h"
 
 /* APIC */
@@ -17,3 +18,5 @@ extern uint64_t volatile lapic_base;
 #define IOAPIC_BASE 0xFEC00000 // shortcut for now
 #define IOAPIC_REGSEL (*(volatile uint32_t *)(IOAPIC_BASE))
 #define IOAPIC_WIN (*(volatile uint32_t *)(IOAPIC_BASE + 0x10))
+
+void set_timer(uint32_t time, bool periodic);

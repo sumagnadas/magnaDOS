@@ -6,7 +6,6 @@
 
 uint64_t volatile lapic_base;
 /* APIC */
-void init_lapic_timer(void);
 void ioapic_set_irq(uint8_t, uint8_t);
 void enable_apic(void)
 {
@@ -20,16 +19,17 @@ void enable_apic(void)
     map_lapic(lapic_base, IOAPIC_BASE);
     ioapic_set_irq(1, 0x21);
 
-    init_lapic_timer();
+    set_timer(0x1000000, false);
 }
 
 // Black magic at hardware level.
-void init_lapic_timer(void)
+//(UPDATE) I get it now.
+void set_timer(uint32_t delay, bool periodic)
 {
     LAPIC_REG(0xF0) = 0x1FF;
-    LAPIC_REG(0x3E0) = 0x3;
-    LAPIC_REG(0x380) = 0x1000000;
-    LAPIC_REG(0x320) = 0x20 | 0x20000; // vector 0x20, bit17=periodic
+    LAPIC_REG(0x3E0) = 0x3;                     // divider counter (this is for 16)
+    LAPIC_REG(0x380) = delay;                   // count to decrease from
+    LAPIC_REG(0x320) = 0x20 | (periodic << 17); // vector 0x20, bit17=periodic
 }
 
 void ioapic_write(uint8_t reg, uint32_t val)

@@ -86,12 +86,9 @@ void syscall_handler(struct register_t *regs)
 }
 
 // Timer handler
-uint32_t val = 0;
-void timer_interrupt(void)
+void timer_setup(void)
 {
-    val++;
-    // terminal_writestring("Timer int ");
-    // print_dec(val);
-    terminal_putchar('\n');
     LAPIC_REG(0xB0) = 0; // EOI — any write, not a port_out like the PIC
+    terminal_putchar('\n');
+    set_timer(0x1000000, false);
 }

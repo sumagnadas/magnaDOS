@@ -116,7 +116,7 @@ timer_handler:
     mov fs, ax
     mov gs, ax
 
-    call timer_interrupt
+    call timer_setup
 
     // check if we have the proper stack frame setup for context switch
     // i.e. ring 3 to ring 0 transfer during timer interrupt

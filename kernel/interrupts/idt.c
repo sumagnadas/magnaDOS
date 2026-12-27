@@ -43,12 +43,12 @@ void idt_init()
     // Assign exception handlers for exception vectors.
     for (uint8_t vector = 0; vector < 32; vector++)
     {
-        idt_set_descriptor(vector, isr_stub_table[vector], IDT_INTERRUPT_GATE_32BIT);
+        idt_set_descriptor(vector, isr_stub_table[vector], IDT_INTERRUPT_GATE_KERNEL);
         vectors[vector] = true;
     }
 
     // keyboard handler
-    idt_set_descriptor(0x21, (void *)keyboard_handler, IDT_INTERRUPT_GATE_32BIT);
+    idt_set_descriptor(0x21, (void *)keyboard_handler, IDT_INTERRUPT_GATE_KERNEL);
     vectors[0x21] = true;
 
     // syscall setup
@@ -56,7 +56,7 @@ void idt_init()
     vectors[0x80] = true;
 
     // timer handler
-    idt_set_descriptor(0x20, (void *)timer_handler, IDT_INTERRUPT_GATE_32BIT);
+    idt_set_descriptor(0x20, (void *)timer_handler, IDT_INTERRUPT_GATE_KERNEL);
     vectors[0x20] = true;
 
     /* Disable PIC */
