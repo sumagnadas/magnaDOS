@@ -7,7 +7,8 @@
 
 extern void jump_user_code();
 
-extern list_node *process_qf, *process_qe, *curr_process;
+extern list_node *process_qf, *process_qe;
+extern pcb_t *curr_process;
 extern char stack_top[];
 extern void proc_b_code(void);
 extern uint32_t pg_dir[1024];
@@ -78,27 +79,28 @@ void kernel_main(void)
   pcb_t *proc_b = (pcb_t *)get_obj(pcb_cache);
 
   // node setup
-  curr_process = (list_node *)get_obj(node_cache);
-  curr_process->val = (uintptr_t)proc_a;
+  list_node *node_a = (list_node *)get_obj(node_cache);
+  node_a->val = (uintptr_t)proc_a;
+  curr_process = proc_a;
 
   list_node *node_b = (list_node *)get_obj(node_cache);
   node_b->val = (uintptr_t)proc_b;
 
   // queue setup
   process_qf = node_b;
-  process_qf->next = curr_process;
-  process_qe = curr_process;
+  process_qf->next = node_a;
+  process_qe = node_a;
+  node_a->next = node_b;
 
-  curr_process->next = node_b;
   // pcb a
   proc_a->pid = 1;
   proc_a->kstack = (uintptr_t)stack_top;
 
   // pcb b
-  proc_b->pid = 2;
-  proc_b->eip = (uintptr_t)proc_b_code;
   uintptr_t kstack = (uintptr_t)kmap(4096, true), ustack = (uintptr_t)kmap(4096, true);
 
+  proc_b->pid = 2;
+  proc_b->eip = (uintptr_t)proc_b_code;
   proc_b->kstack = kstack + 4096;
   proc_b->saved_regs.esp = ustack + 4096;
 
