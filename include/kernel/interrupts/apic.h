@@ -3,10 +3,10 @@
 #include "kernel/misc/common.h"
 
 /* APIC */
-extern uint64_t volatile lapic_base;
+extern uintptr_t volatile lapic_base;
 
 #define IA32_APIC_BASE_MSR phys_to_virt(0x1B)
-#define LAPIC_REG(offset) (*(volatile uint32_t *)((uint8_t *)lapic_base + (offset)))
+#define LAPIC_REG(offset) (*(volatile uintptr_t *)((uint8_t *)lapic_base + (offset)))
 
 #define LAPIC_EOI 0xB0
 #define LAPIC_SPURIOUS 0xF0

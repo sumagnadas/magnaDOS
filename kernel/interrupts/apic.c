@@ -4,7 +4,7 @@
 #include "drivers/video/tty.h"
 #include "kernel/memory/memory.h"
 
-uint64_t volatile lapic_base;
+uintptr_t volatile lapic_base;
 /* APIC */
 void ioapic_set_irq(uint8_t, uint8_t);
 void enable_apic(void)
